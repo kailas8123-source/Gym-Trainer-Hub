@@ -1,9 +1,8 @@
 import React from 'react';
+import { Link } from 'wouter';
 import { useListVideos, useGetClientFeed, useDeleteVideo, getListVideosQueryKey } from '@workspace/api-client-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Video, Clock, Trash2, Loader2, Play } from 'lucide-react';
+import { Video, Clock, Trash2, Loader2, Play, PlusSquare } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
@@ -12,14 +11,27 @@ export default function Videos() {
   const { isTrainer, isClient } = useAuth();
 
   return (
-    <div className="container mx-auto p-4 py-8 space-y-8">
-      <div>
-        <h1 className="text-4xl font-black uppercase tracking-tight">
-          {isTrainer ? 'My Videos' : 'Your Feed'}
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          {isTrainer ? 'Manage your uploaded workout content' : 'Latest workouts from your subscribed coaches'}
-        </p>
+    <div className="flex flex-col w-full pb-2">
+      <div className="px-4 pt-5 pb-3 flex items-center justify-between">
+        <div>
+          <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
+            {isTrainer ? 'My Content' : 'Your Feed'}
+          </p>
+          <h1 className="text-2xl font-black uppercase tracking-tight mt-0.5">
+            {isTrainer ? 'My Videos' : 'Workout Feed'}
+          </h1>
+        </div>
+        {isTrainer && (
+          <Link href="/videos/upload">
+            <div
+              className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold uppercase tracking-wide"
+              style={{ background: 'rgba(173,255,47,0.12)', color: 'hsl(73 100% 50%)', border: '1px solid rgba(173,255,47,0.2)' }}
+            >
+              <PlusSquare size={14} />
+              Upload
+            </div>
+          </Link>
+        )}
       </div>
 
       {isTrainer ? <TrainerVideoList /> : <ClientVideoFeed />}
@@ -34,16 +46,16 @@ function TrainerVideoList() {
   const { toast } = useToast();
 
   const handleDelete = (id: string) => {
-    if (confirm('Are you sure you want to delete this video?')) {
+    if (confirm('Delete this video?')) {
       deleteVideo.mutate(
         { videoId: id },
         {
           onSuccess: () => {
-            toast({ title: 'Video deleted successfully' });
+            toast({ title: 'Video deleted' });
             queryClient.invalidateQueries({ queryKey: getListVideosQueryKey() });
           },
           onError: () => {
-            toast({ title: 'Failed to delete video', variant: 'destructive' });
+            toast({ title: 'Failed to delete', variant: 'destructive' });
           }
         }
       );
@@ -51,54 +63,89 @@ function TrainerVideoList() {
   };
 
   if (isLoading) {
-    return <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
+    return (
+      <div className="flex justify-center py-16">
+        <Loader2 className="w-7 h-7 animate-spin text-primary" />
+      </div>
+    );
   }
 
   if (!videos || videos.length === 0) {
     return (
-      <div className="glass-panel rounded-2xl p-12 text-center border-white/5">
-        <Video className="mx-auto h-12 w-12 text-muted-foreground opacity-50 mb-4" />
-        <h3 className="text-xl font-bold uppercase tracking-wide">No videos yet</h3>
-        <p className="text-muted-foreground mt-2 mb-6">Start uploading workouts for your subscribers.</p>
+      <div className="px-4">
+        <div
+          className="flex flex-col items-center justify-center py-16 rounded-3xl"
+          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+        >
+          <Video size={32} className="mb-3 opacity-30" />
+          <p className="text-sm font-bold uppercase tracking-wide">No videos yet</p>
+          <p className="text-xs text-muted-foreground mt-1 mb-4">Upload your first workout</p>
+          <Link href="/videos/upload">
+            <button
+              className="px-6 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wide text-primary-foreground"
+              style={{ background: 'hsl(73 100% 50%)' }}
+            >
+              Upload Now
+            </button>
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div className="px-4 space-y-3">
       {videos.map((video, idx) => (
-        <motion.div key={video.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.1 }}>
-          <Card className="glass-card overflow-hidden border-white/5 group h-full flex flex-col">
-            <div className="aspect-video relative bg-neutral-900 overflow-hidden">
+        <motion.div
+          key={video.id}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: idx * 0.07 }}
+        >
+          <div
+            className="rounded-3xl overflow-hidden"
+            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}
+          >
+            {/* Thumbnail */}
+            <div className="relative aspect-video bg-neutral-900">
               {video.thumbnailUrl ? (
-                <div className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105" style={{ backgroundImage: `url(${video.thumbnailUrl})` }} />
+                <img src={video.thumbnailUrl} alt={video.title} className="w-full h-full object-cover" />
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <Video className="h-12 w-12 text-white/20" />
+                  <Video className="h-10 w-10 text-white/15" />
                 </div>
               )}
-              <div className="absolute inset-0 bg-black/40" />
-              
-              <div className="absolute bottom-3 right-3 bg-black/80 backdrop-blur-md px-2 py-1 rounded text-xs font-mono font-bold flex items-center gap-1 border border-white/10">
-                <Clock className="w-3 h-3 text-primary" /> {video.duration || '10:00'}
+              <div className="absolute inset-0 bg-black/30" />
+              {/* Duration pill */}
+              <div
+                className="absolute bottom-2 right-2 flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-bold"
+                style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(8px)' }}
+              >
+                <Clock size={9} style={{ color: 'hsl(73 100% 50%)' }} />
+                {video.duration || '10:00'}
               </div>
-              
-              <Button 
-                variant="destructive" 
-                size="icon" 
-                className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity"
+              {/* Delete button */}
+              <button
                 onClick={() => handleDelete(video.id)}
                 disabled={deleteVideo.isPending}
+                className="absolute top-2 right-2 w-8 h-8 rounded-xl flex items-center justify-center"
+                style={{ background: 'rgba(239,68,68,0.85)', backdropFilter: 'blur(8px)' }}
               >
-                <Trash2 className="w-4 h-4" />
-              </Button>
+                <Trash2 size={14} className="text-white" />
+              </button>
             </div>
-            <CardContent className="p-5 flex-1 flex flex-col">
-              <div className="text-xs text-primary font-bold uppercase tracking-wider mb-2">{video.category || 'Workout'}</div>
-              <h3 className="font-bold text-lg leading-tight mb-2 line-clamp-2">{video.title}</h3>
-              <p className="text-sm text-muted-foreground line-clamp-2 mt-auto">{video.description}</p>
-            </CardContent>
-          </Card>
+            {/* Info */}
+            <div className="px-4 py-3">
+              <div
+                className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide mb-1.5"
+                style={{ background: 'rgba(173,255,47,0.1)', color: 'hsl(73 100% 50%)' }}
+              >
+                {video.category || 'Workout'}
+              </div>
+              <p className="text-sm font-bold leading-tight line-clamp-2">{video.title}</p>
+              <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{video.description}</p>
+            </div>
+          </div>
         </motion.div>
       ))}
     </div>
@@ -109,61 +156,115 @@ function ClientVideoFeed() {
   const { data: videos, isLoading } = useGetClientFeed();
 
   if (isLoading) {
-    return <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
+    return (
+      <div className="flex justify-center py-16">
+        <Loader2 className="w-7 h-7 animate-spin text-primary" />
+      </div>
+    );
   }
 
   if (!videos || videos.length === 0) {
     return (
-      <div className="glass-panel rounded-2xl p-12 text-center border-white/5">
-        <Video className="mx-auto h-12 w-12 text-muted-foreground opacity-50 mb-4" />
-        <h3 className="text-xl font-bold uppercase tracking-wide">Your feed is empty</h3>
-        <p className="text-muted-foreground mt-2 mb-6">Subscribe to trainers to see their workout videos here.</p>
+      <div className="px-4">
+        <div
+          className="flex flex-col items-center justify-center py-16 rounded-3xl"
+          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+        >
+          <Video size={32} className="mb-3 opacity-30" />
+          <p className="text-sm font-bold uppercase tracking-wide">Feed is empty</p>
+          <p className="text-xs text-muted-foreground mt-1 mb-4">Subscribe to coaches to see their workouts</p>
+          <Link href="/trainers">
+            <button
+              className="px-6 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wide text-primary-foreground"
+              style={{ background: 'hsl(73 100% 50%)' }}
+            >
+              Browse Coaches
+            </button>
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+    <div className="px-4 space-y-4">
       {videos.map((video, idx) => (
-        <motion.div key={video.id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: idx * 0.1 }}>
-          <Card className="glass-card overflow-hidden border-white/5 group">
-            <div className="relative aspect-[16/9] bg-black cursor-pointer overflow-hidden">
+        <motion.div
+          key={video.id}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: idx * 0.07 }}
+        >
+          <div
+            className="rounded-3xl overflow-hidden"
+            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}
+          >
+            {/* Thumbnail with play overlay */}
+            <div className="relative aspect-video bg-neutral-900 group cursor-pointer">
               {video.thumbnailUrl ? (
-                <div className="absolute inset-0 bg-cover bg-center opacity-60 group-hover:scale-105 transition-transform duration-700" style={{ backgroundImage: `url(${video.thumbnailUrl})` }} />
+                <img src={video.thumbnailUrl} alt={video.title} className="w-full h-full object-cover" />
               ) : (
-                <div className="absolute inset-0 flex items-center justify-center opacity-60 group-hover:scale-105 transition-transform duration-700 bg-neutral-900">
-                  <Video className="h-16 w-16 text-white/10" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Video className="h-10 w-10 text-white/15" />
                 </div>
               )}
-              
+              <div className="absolute inset-0 bg-black/40" />
+
+              {/* Play button */}
               <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-16 h-16 rounded-full bg-primary/90 text-primary-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 scale-50 group-hover:scale-100 transition-all duration-300 shadow-lg shadow-primary/20">
-                  <Play className="w-8 h-8 ml-1" />
+                <div
+                  className="w-14 h-14 rounded-full flex items-center justify-center shadow-lg"
+                  style={{ background: 'hsl(73 100% 50%)' }}
+                >
+                  <Play size={22} fill="hsl(240 10% 4%)" className="ml-1" style={{ color: 'hsl(240 10% 4%)' }} />
                 </div>
               </div>
-              
-              <div className="absolute top-4 left-4 inline-block px-3 py-1 bg-black/60 backdrop-blur-md border border-white/10 rounded-full text-xs font-semibold tracking-wider text-white">
+
+              {/* Trainer chip */}
+              <div
+                className="absolute top-3 left-3 px-3 py-1 rounded-full text-[10px] font-bold"
+                style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.12)' }}
+              >
                 {video.trainerName}
               </div>
-              
-              <div className="absolute bottom-4 right-4 bg-black/80 backdrop-blur-md px-2 py-1 rounded text-xs font-mono font-bold flex items-center gap-1 border border-white/10">
-                <Clock className="w-3 h-3 text-primary" /> {video.duration || '10:00'}
+
+              {/* Duration */}
+              <div
+                className="absolute bottom-3 right-3 flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-bold"
+                style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(8px)' }}
+              >
+                <Clock size={9} style={{ color: 'hsl(73 100% 50%)' }} />
+                {video.duration || '10:00'}
               </div>
             </div>
-            
-            <CardContent className="p-6">
-              <div className="text-xs text-primary font-bold uppercase tracking-wider mb-3">{video.category || 'Workout'}</div>
-              <h3 className="font-bold text-xl leading-tight mb-3 line-clamp-2">{video.title}</h3>
-              <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">{video.description}</p>
-              
-              <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-neutral-400">
-                <span>{new Date(video.createdAt).toLocaleDateString()}</span>
-                <Button variant="ghost" size="sm" className="h-8 text-primary hover:text-primary hover:bg-primary/10 uppercase font-bold tracking-wider text-xs">
-                  Watch Now
-                </Button>
+
+            {/* Info */}
+            <div className="px-4 py-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <div
+                    className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide mb-1.5"
+                    style={{ background: 'rgba(173,255,47,0.1)', color: 'hsl(73 100% 50%)' }}
+                  >
+                    {video.category || 'Workout'}
+                  </div>
+                  <p className="text-sm font-bold leading-tight line-clamp-2">{video.title}</p>
+                  <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{video.description}</p>
+                </div>
               </div>
-            </CardContent>
-          </Card>
+              <div className="flex items-center justify-between mt-3 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                <span className="text-[10px] text-muted-foreground">
+                  {new Date(video.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                </span>
+                <button
+                  className="px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wide"
+                  style={{ background: 'rgba(173,255,47,0.12)', color: 'hsl(73 100% 50%)', border: '1px solid rgba(173,255,47,0.2)' }}
+                >
+                  Watch Now
+                </button>
+              </div>
+            </div>
+          </div>
         </motion.div>
       ))}
     </div>
