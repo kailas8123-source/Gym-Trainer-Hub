@@ -1,6 +1,7 @@
 import { Router } from "express";
-import { videos, users, nextId } from "../store/index.js";
+import { videos, users, subscriptions, nextId } from "../store/index.js";
 import { requireAuth, requireTrainer, type AuthRequest } from "../middlewares/auth.js";
+import { notifyNewVideo } from "../store/notifications.js";
 
 const router = Router();
 
@@ -49,6 +50,16 @@ router.post("/videos", requireTrainer, (req: AuthRequest, res) => {
   };
 
   videos.push(video);
+
+  // Notify all active subscribers of this trainer
+  const activeSubscriberIds = subscriptions
+    .filter((s) => s.trainerId === req.userId && s.status === "active")
+    .map((s) => s.clientId);
+
+  for (const clientId of activeSubscriberIds) {
+    notifyNewVideo(clientId, trainer.name, trainer.avatarUrl, title, video.id);
+  }
+
   res.status(201).json(video);
 });
 

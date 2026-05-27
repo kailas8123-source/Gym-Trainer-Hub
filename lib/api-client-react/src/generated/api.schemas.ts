@@ -9,6 +9,32 @@ export interface HealthStatus {
   status: string;
 }
 
+export type NotificationType = typeof NotificationType[keyof typeof NotificationType];
+
+
+export const NotificationType = {
+  new_subscriber: 'new_subscriber',
+  new_video: 'new_video',
+} as const;
+
+export interface Notification {
+  id: string;
+  userId: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  read: boolean;
+  /** @nullable */
+  avatarUrl?: string | null;
+  /** @nullable */
+  linkId?: string | null;
+  createdAt: string;
+}
+
+export interface UnreadCount {
+  count: number;
+}
+
 export type RegisterInputRole = typeof RegisterInputRole[keyof typeof RegisterInputRole];
 
 

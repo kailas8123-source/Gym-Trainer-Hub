@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { subscriptions, users, plans, nextId, daysLater, publicUser } from "../store/index.js";
 import { requireAuth, type AuthRequest } from "../middlewares/auth.js";
+import { notifyNewSubscriber } from "../store/notifications.js";
 
 const router = Router();
 
@@ -67,6 +68,13 @@ router.post("/subscriptions", requireAuth, (req: AuthRequest, res) => {
   };
 
   subscriptions.push(sub);
+
+  // Notify the trainer about their new subscriber
+  const client = users.find((u) => u.id === req.userId);
+  if (client) {
+    notifyNewSubscriber(trainerId, client.name, client.avatarUrl, plan);
+  }
+
   res.status(201).json(enrichSub(sub));
 });
 

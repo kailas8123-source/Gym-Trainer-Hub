@@ -17,6 +17,59 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
+ * @summary List notifications for current user
+ */
+export const ListNotificationsResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "type": zod.enum(['new_subscriber', 'new_video']),
+  "title": zod.string(),
+  "message": zod.string(),
+  "read": zod.boolean(),
+  "avatarUrl": zod.string().nullish(),
+  "linkId": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ListNotificationsResponse = zod.array(ListNotificationsResponseItem)
+
+
+/**
+ * @summary Get count of unread notifications
+ */
+export const GetUnreadCountResponse = zod.object({
+  "count": zod.number()
+})
+
+
+/**
+ * @summary Mark a notification as read
+ */
+export const MarkNotificationReadParams = zod.object({
+  "notificationId": zod.coerce.string()
+})
+
+export const MarkNotificationReadResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "type": zod.enum(['new_subscriber', 'new_video']),
+  "title": zod.string(),
+  "message": zod.string(),
+  "read": zod.boolean(),
+  "avatarUrl": zod.string().nullish(),
+  "linkId": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Mark all notifications as read
+ */
+export const MarkAllReadResponse = zod.object({
+  "count": zod.number()
+})
+
+
+/**
  * @summary Register a new user (trainer or client)
  */
 export const RegisterBody = zod.object({
