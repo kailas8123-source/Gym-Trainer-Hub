@@ -36,7 +36,7 @@ function TrainerVideoList() {
   const handleDelete = (id: string) => {
     if (confirm('Are you sure you want to delete this video?')) {
       deleteVideo.mutate(
-        { id },
+        { videoId: id },
         {
           onSuccess: () => {
             toast({ title: 'Video deleted successfully' });

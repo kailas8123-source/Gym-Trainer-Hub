@@ -4,8 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useNotifications } from '@/hooks/use-notifications';
 import { Button } from '@/components/ui/button';
 import {
-  Dumbbell, User as UserIcon, LogOut, Video,
-  TrendingUp, Users, Bell, Home, Check, CheckCheck,
+  Dumbbell, User as UserIcon, LogOut, Bell, CheckCheck,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -37,11 +36,10 @@ function NotificationItem({
     <motion.div
       initial={{ opacity: 0, x: 8 }}
       animate={{ opacity: 1, x: 0 }}
-      className={`flex gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer group ${
+      className={`flex gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer ${
         n.read ? 'opacity-60' : 'bg-white/5 hover:bg-white/10'
       }`}
       onClick={() => !n.read && onMarkRead(n.id)}
-      data-testid={`notification-item-${n.id}`}
     >
       {n.avatarUrl ? (
         <img
@@ -69,19 +67,17 @@ function NotificationItem({
 }
 
 export function Navbar() {
-  const { user, isAuthenticated, isTrainer, isClient, logout } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
   const [, setLocation] = useLocation();
   const { notifications, unreadCount, liveNotification, handleMarkRead, handleMarkAllRead } =
     useNotifications(isAuthenticated);
 
-  // Flash effect on new notification
   const [flash, setFlash] = useState(false);
   useEffect(() => {
-    if (liveNotification) {
-      setFlash(true);
-      const t = setTimeout(() => setFlash(false), 1200);
-      return () => clearTimeout(t);
-    }
+    if (!liveNotification) return;
+    setFlash(true);
+    const t = setTimeout(() => setFlash(false), 1200);
+    return () => clearTimeout(t);
   }, [liveNotification]);
 
   const handleLogout = () => {
@@ -92,47 +88,31 @@ export function Navbar() {
   const recentNotifs = [...notifications].slice(0, 8);
 
   return (
-    <nav className="sticky top-0 z-50 w-full glass-panel border-b-0 border-white/10">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+    <header
+      className="sticky top-0 z-50 w-full"
+      style={{
+        background: 'rgba(10, 10, 18, 0.75)',
+        backdropFilter: 'blur(24px)',
+        WebkitBackdropFilter: 'blur(24px)',
+        borderBottom: '1px solid rgba(255,255,255,0.08)',
+        boxShadow: '0 4px 32px rgba(0,0,0,0.3)',
+      }}
+    >
+      <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
+        {/* Logo */}
         <Link href="/" className="flex items-center gap-2 group">
-          <div className="w-8 h-8 rounded bg-primary flex items-center justify-center text-primary-foreground font-bold">
-            <Dumbbell size={20} className="group-hover:scale-110 transition-transform" />
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-primary-foreground"
+            style={{ background: 'hsl(73 100% 50%)' }}
+          >
+            <Dumbbell size={18} className="group-hover:scale-110 transition-transform" />
           </div>
-          <span className="font-bold text-xl tracking-tight uppercase">FitCoach</span>
+          <span className="font-black text-lg tracking-tight uppercase">FitCoach</span>
         </Link>
 
+        {/* Right side */}
         {isAuthenticated ? (
-          <div className="flex items-center gap-4">
-            {/* Nav links */}
-            <div className="hidden md:flex items-center gap-4 text-sm font-medium text-muted-foreground">
-              {isTrainer && (
-                <>
-                  <Link href="/dashboard" className="hover:text-primary transition-colors flex items-center gap-1.5">
-                    <TrendingUp size={15} /> Dashboard
-                  </Link>
-                  <Link href="/videos" className="hover:text-primary transition-colors flex items-center gap-1.5">
-                    <Video size={15} /> My Videos
-                  </Link>
-                  <Link href="/videos/upload" className="hover:text-primary transition-colors flex items-center gap-1.5">
-                    <TrendingUp size={15} /> Upload
-                  </Link>
-                </>
-              )}
-              {isClient && (
-                <>
-                  <Link href="/dashboard" className="hover:text-primary transition-colors flex items-center gap-1.5">
-                    <Home size={15} /> Dashboard
-                  </Link>
-                  <Link href="/trainers" className="hover:text-primary transition-colors flex items-center gap-1.5">
-                    <Users size={15} /> Browse Trainers
-                  </Link>
-                  <Link href="/videos" className="hover:text-primary transition-colors flex items-center gap-1.5">
-                    <Video size={15} /> My Feed
-                  </Link>
-                </>
-              )}
-            </div>
-
+          <div className="flex items-center gap-2">
             {/* Notification Bell */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -167,7 +147,6 @@ export function Navbar() {
                 className="w-80 glass-panel border border-white/10 p-0 overflow-hidden"
                 sideOffset={8}
               >
-                {/* Header */}
                 <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/10">
                   <span className="text-sm font-semibold">Notifications</span>
                   {unreadCount > 0 && (
@@ -182,7 +161,6 @@ export function Navbar() {
                   )}
                 </div>
 
-                {/* List */}
                 <div className="max-h-80 overflow-y-auto py-1.5 px-1.5 space-y-0.5">
                   {recentNotifs.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
@@ -196,16 +174,15 @@ export function Navbar() {
                   )}
                 </div>
 
-                {/* Footer */}
                 {notifications.length > 8 && (
                   <div className="border-t border-white/10 px-3 py-2 text-center">
-                    <p className="text-xs text-muted-foreground">{notifications.length - 8} older notifications</p>
+                    <p className="text-xs text-muted-foreground">{notifications.length - 8} older</p>
                   </div>
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Profile Dropdown */}
+            {/* Profile Avatar */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -239,25 +216,27 @@ export function Navbar() {
             </DropdownMenu>
           </div>
         ) : (
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
             <Button
               variant="ghost"
-              className="text-white hover:bg-white/10 hover:text-white"
+              size="sm"
+              className="text-white hover:bg-white/10 hover:text-white text-sm"
               onClick={() => setLocation('/login')}
               data-testid="button-login"
             >
               Log in
             </Button>
             <Button
-              className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold uppercase tracking-wider"
+              size="sm"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 font-bold uppercase tracking-wider text-xs px-4"
               onClick={() => setLocation('/register')}
               data-testid="button-join"
             >
-              Join Now
+              Join
             </Button>
           </div>
         )}
       </div>
-    </nav>
+    </header>
   );
 }

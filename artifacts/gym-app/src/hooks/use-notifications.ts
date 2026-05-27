@@ -45,7 +45,7 @@ export function useNotifications(isAuthenticated: boolean) {
 
   const handleMarkAllRead = useCallback(() => {
     markAllReadMutation.mutate(
-      {},
+      undefined as unknown as void,
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getListNotificationsQueryKey() });
