@@ -1,45 +1,70 @@
-# [Project name]
+# FitCoach — Gym Training Platform
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A full-stack gym training web app where trainers sell workout video subscriptions to clients.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server (port 8080, served at /api)
+- `pnpm --filter @workspace/gym-app run dev` — run the React frontend (port 23457, served at /)
 - `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
+- API: Express 5 + JWT (jsonwebtoken) + bcryptjs
+- DB: In-memory mock store (seeded with mock trainers, clients, videos, subscriptions)
+- Frontend: React + Vite + Wouter + TanStack Query + Framer Motion
+- Validation: Zod (zod/v4), Orval codegen
+- UI: Glassmorphic dark theme with neon green accent (Tailwind CSS)
 - Build: esbuild (CJS bundle)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — OpenAPI spec (source of truth for API contracts)
+- `lib/api-client-react/src/generated/` — generated React Query hooks (from codegen)
+- `lib/api-zod/src/generated/` — generated Zod validation schemas
+- `artifacts/api-server/src/store/index.ts` — in-memory data store with seed data
+- `artifacts/api-server/src/middlewares/auth.ts` — JWT auth middleware
+- `artifacts/api-server/src/routes/` — Express route handlers
+- `artifacts/gym-app/src/` — React frontend
+- `artifacts/gym-app/src/contexts/AuthContext.tsx` — JWT auth state management
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- All data is in-memory (no real MongoDB); restart the API server resets data to seeded mock data.
+- JWT secret defaults to a hardcoded dev string if `JWT_SECRET` env var is not set.
+- Video "uploads" store a URL string only — no actual file upload (S3 is mocked out).
+- Razorpay subscriptions are mocked — payment always succeeds instantly.
+- Routes use OpenAPI-first codegen: edit `openapi.yaml` and re-run codegen before touching frontend code.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Trainers** can register, set subscription prices (₹199/month or ₹299/quarter), upload workout videos, and view their subscriber stats and revenue.
+- **Clients** can register, browse trainers, subscribe via mock Razorpay, and watch videos from subscribed trainers.
+- Role-aware dashboard and navigation: different views for trainers vs clients.
+
+## Mock login credentials
+
+| Role    | Email                   | Password     |
+|---------|-------------------------|--------------|
+| Trainer | arjun@fitcoach.com      | password123  |
+| Trainer | priya@fitcoach.com      | password123  |
+| Trainer | rohan@fitcoach.com      | password123  |
+| Client  | kavya@example.com       | password123  |
+| Client  | vikram@example.com      | password123  |
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Mock/demo mode: no real external services required.
+- Glassmorphic dark UI with neon green (#ADFF2F) accent color.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Always run codegen after editing `openapi.yaml`.
+- In-memory store resets on API server restart — re-register or use seeded accounts.
+- The `trainers/me/stats` and `trainers/me/plan` routes must be defined BEFORE `trainers/:trainerId` in Express to avoid route shadowing.
 
 ## Pointers
 
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.

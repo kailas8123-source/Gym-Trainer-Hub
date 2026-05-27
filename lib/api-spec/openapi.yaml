@@ -3,20 +3,29 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: FitCoach Gym Training Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: trainers
+    description: Trainer operations
+  - name: videos
+    description: Video management
+  - name: subscriptions
+    description: Subscription management
+  - name: clients
+    description: Client operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +33,281 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user (trainer or client)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /trainers:
+    get:
+      operationId: listTrainers
+      tags: [trainers]
+      summary: List all trainers with subscription plans
+      responses:
+        "200":
+          description: List of trainers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrainerProfile"
+
+  /trainers/{trainerId}:
+    get:
+      operationId: getTrainer
+      tags: [trainers]
+      summary: Get trainer profile with videos and plan info
+      parameters:
+        - name: trainerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Trainer profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrainerProfile"
+        "404":
+          description: Not found
+
+  /trainers/me/stats:
+    get:
+      operationId: getTrainerStats
+      tags: [trainers]
+      summary: Get trainer dashboard stats
+      responses:
+        "200":
+          description: Trainer stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrainerStats"
+
+  /trainers/me/plan:
+    put:
+      operationId: updateTrainerPlan
+      tags: [trainers]
+      summary: Update trainer subscription plan prices
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlanInput"
+      responses:
+        "200":
+          description: Updated plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plan"
+
+  /videos:
+    get:
+      operationId: listVideos
+      tags: [videos]
+      summary: List videos (for current trainer or subscribed trainer)
+      parameters:
+        - name: trainerId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of videos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Video"
+    post:
+      operationId: createVideo
+      tags: [videos]
+      summary: Upload a new video (trainer only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Video"
+
+  /videos/{videoId}:
+    get:
+      operationId: getVideo
+      tags: [videos]
+      summary: Get a single video
+      parameters:
+        - name: videoId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Video
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Video"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteVideo
+      tags: [videos]
+      summary: Delete a video (trainer only)
+      parameters:
+        - name: videoId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /subscriptions:
+    get:
+      operationId: listSubscriptions
+      tags: [subscriptions]
+      summary: List subscriptions for the current user
+      responses:
+        "200":
+          description: List of subscriptions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subscription"
+    post:
+      operationId: createSubscription
+      tags: [subscriptions]
+      summary: Subscribe to a trainer (mock Razorpay)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionInput"
+      responses:
+        "201":
+          description: Created subscription
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+
+  /subscriptions/{subscriptionId}/cancel:
+    post:
+      operationId: cancelSubscription
+      tags: [subscriptions]
+      summary: Cancel a subscription
+      parameters:
+        - name: subscriptionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+
+  /clients/me/feed:
+    get:
+      operationId: getClientFeed
+      tags: [clients]
+      summary: Get video feed from subscribed trainers
+      responses:
+        "200":
+          description: Video feed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Video"
+
+  /clients/me/stats:
+    get:
+      operationId: getClientStats
+      tags: [clients]
+      summary: Get client dashboard stats
+      responses:
+        "200":
+          description: Client stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +318,218 @@ components:
       required:
         - status
 
+    RegisterInput:
+      type: object
+      required: [name, email, password, role]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [trainer, client]
+        bio:
+          type: string
+        specialization:
+          type: string
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    User:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [trainer, client]
+        bio:
+          type: ["string", "null"]
+        specialization:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    Plan:
+      type: object
+      required: [monthlyPrice, quarterlyPrice]
+      properties:
+        monthlyPrice:
+          type: integer
+        quarterlyPrice:
+          type: integer
+
+    PlanInput:
+      type: object
+      required: [monthlyPrice, quarterlyPrice]
+      properties:
+        monthlyPrice:
+          type: integer
+        quarterlyPrice:
+          type: integer
+
+    TrainerProfile:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        bio:
+          type: ["string", "null"]
+        specialization:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        plan:
+          $ref: "#/components/schemas/Plan"
+        videoCount:
+          type: integer
+        subscriberCount:
+          type: integer
+        videos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Video"
+
+    TrainerStats:
+      type: object
+      required: [totalSubscribers, totalVideos, monthlyRevenue, quarterlyRevenue, recentSubscribers]
+      properties:
+        totalSubscribers:
+          type: integer
+        totalVideos:
+          type: integer
+        monthlyRevenue:
+          type: integer
+        quarterlyRevenue:
+          type: integer
+        recentSubscribers:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+
+    ClientStats:
+      type: object
+      required: [totalSubscriptions, totalVideosAvailable, activeSubscriptions]
+      properties:
+        totalSubscriptions:
+          type: integer
+        totalVideosAvailable:
+          type: integer
+        activeSubscriptions:
+          type: integer
+
+    Video:
+      type: object
+      required: [id, title, trainerId, trainerName, videoUrl, createdAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        trainerId:
+          type: string
+        trainerName:
+          type: string
+        videoUrl:
+          type: string
+        thumbnailUrl:
+          type: ["string", "null"]
+        duration:
+          type: ["string", "null"]
+        category:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    VideoInput:
+      type: object
+      required: [title, videoUrl]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        videoUrl:
+          type: string
+        thumbnailUrl:
+          type: string
+        duration:
+          type: string
+        category:
+          type: string
+
+    Subscription:
+      type: object
+      required: [id, clientId, trainerId, plan, amount, status, createdAt]
+      properties:
+        id:
+          type: string
+        clientId:
+          type: string
+        trainerId:
+          type: string
+        trainerName:
+          type: string
+        trainerAvatarUrl:
+          type: ["string", "null"]
+        plan:
+          type: string
+          enum: [monthly, quarterly]
+        amount:
+          type: integer
+        status:
+          type: string
+          enum: [active, cancelled]
+        razorpayOrderId:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        expiresAt:
+          type: string
+
+    SubscriptionInput:
+      type: object
+      required: [trainerId, plan]
+      properties:
+        trainerId:
+          type: string
+        plan:
+          type: string
+          enum: [monthly, quarterly]
